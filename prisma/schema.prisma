@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(CHILD)
+  createdAt    DateTime @default(now())
+
+  createdTasks Task[]       @relation("CreatedBy")
+  completions  Completion[]
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  subject     Subject
+  points      Int        @default(10)
+  status      TaskStatus @default(PENDING)
+  createdBy   User       @relation("CreatedBy", fields: [createdById], references: [id])
+  createdById String
+  date        DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+
+  completions Completion[]
+}
+
+model Completion {
+  id           String       @id @default(cuid())
+  task         Task         @relation(fields: [taskId], references: [id])
+  taskId       String
+  user         User         @relation(fields: [userId], references: [id])
+  userId       String
+  startTime    String
+  endTime      String
+  description  String
+  reviewStatus ReviewStatus @default(PENDING_REVIEW)
+  reviewNote   String?
+  completedAt  DateTime     @default(now())
+  reviewedAt   DateTime?
+}
+
+model DailyBonus {
+  id            String   @id @default(cuid())
+  userId        String
+  date          String   // YYYY-MM-DD (date claimed)
+  milestone     Int      // milestone number: 1 = first 50 tasks, 2 = next 50, etc.
+  minutesEarned Int      @default(30)
+  earnedAt      DateTime @default(now())
+
+  @@unique([userId, milestone])
+}
+
+model SwitchRedemption {
+  id            String   @id @default(cuid())
+  pointsUsed    Int
+  minutesEarned Int
+  redeemedAt    DateTime @default(now())
+  redeemedBy    String
+}
+
+enum Role {
+  PARENT
+  CHILD
+}
+
+enum TaskStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  ARCHIVED
+}
+
+enum Subject {
+  MATH
+  ENGLISH
+  FLUTE
+  CHINESE
+  HEALTH
+  HOMEWORK
+  OTHER
+}
+
+enum ReviewStatus {
+  PENDING_REVIEW
+  APPROVED
+  DECLINED
+}
